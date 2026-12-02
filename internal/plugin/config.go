@@ -21,6 +21,7 @@ type Configuration struct {
 	SwitchCaseIndent bool
 	SpaceRedirects   bool
 	FunctionNextLine bool
+	BlockNextLine    bool
 	Simplify         bool
 	Minify           bool
 }
@@ -95,6 +96,8 @@ func resolveConfig(pluginConfig, overrideConfig, globalConfig []byte) (Configura
 			config.SpaceRedirects, ok = parseBool(entry.value, entry.valueType)
 		case "functionNextLine":
 			config.FunctionNextLine, ok = parseBool(entry.value, entry.valueType)
+		case "blockNextLine":
+			config.BlockNextLine, ok = parseBool(entry.value, entry.valueType)
 		case "simplify":
 			config.Simplify, ok = parseBool(entry.value, entry.valueType)
 		case "minify":
@@ -196,6 +199,7 @@ func marshalConfig(config Configuration) []byte {
 	data = appendBoolProperty(data, "switchCaseIndent", config.SwitchCaseIndent)
 	data = appendBoolProperty(data, "spaceRedirects", config.SpaceRedirects)
 	data = appendBoolProperty(data, "functionNextLine", config.FunctionNextLine)
+	data = appendBoolProperty(data, "blockNextLine", config.BlockNextLine)
 	data = appendBoolProperty(data, "simplify", config.Simplify)
 	data = appendBoolProperty(data, "minify", config.Minify)
 	return append(data, '}')

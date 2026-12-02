@@ -55,6 +55,12 @@ func TestFormatText(t *testing.T) {
 			expected: "foo()\n{\n\techo hi\n}\n",
 		},
 		{
+			name:     "block next line",
+			config:   func(c *Configuration) { c.BlockNextLine = true },
+			input:    "foo() {\nif true; then\nwhile true; do\nbreak\ndone\nfi\n}\nbar() { echo hi; }\n",
+			expected: "foo()\n{\n\tif true\n\tthen\n\t\twhile true\n\t\tdo\n\t\t\tbreak\n\t\tdone\n\tfi\n}\nbar() { echo hi; }\n",
+		},
+		{
 			name:     "simplify",
 			config:   func(c *Configuration) { c.Simplify = true },
 			input:    "echo $(( $a + 1 ))\n",

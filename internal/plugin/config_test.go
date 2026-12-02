@@ -43,6 +43,7 @@ func TestResolveConfigAllOptions(t *testing.T) {
 		"switchCaseIndent": true,
 		"spaceRedirects": true,
 		"functionNextLine": true,
+		"blockNextLine": true,
 		"simplify": true,
 		"minify": true
 	}`), nil, nil)
@@ -56,6 +57,7 @@ func TestResolveConfigAllOptions(t *testing.T) {
 		SwitchCaseIndent: true,
 		SpaceRedirects:   true,
 		FunctionNextLine: true,
+		BlockNextLine:    true,
 		Simplify:         true,
 		Minify:           true,
 	}

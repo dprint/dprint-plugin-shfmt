@@ -2,7 +2,7 @@ package plugin
 
 import (
 	"bytes"
-	"path"
+	"path/filepath"
 	"strings"
 
 	"mvdan.cc/sh/v3/fileutil"
@@ -51,6 +51,7 @@ func FormatText(filePath string, src []byte, config Configuration) ([]byte, erro
 		syntax.SwitchCaseIndent(config.SwitchCaseIndent),
 		syntax.SpaceRedirects(config.SpaceRedirects),
 		syntax.FunctionNextLine(config.FunctionNextLine),
+		syntax.BlockNextLine(config.BlockNextLine),
 	)
 	var buf bytes.Buffer
 	if err := printer.Print(&buf, file); err != nil {
@@ -78,10 +79,10 @@ func resolveLanguage(dialect, filePath string, src []byte) syntax.LangVariant {
 	return lang
 }
 
-// langFromFilename is the same as the function of that name in shfmt's main.go.
+// langFromFilename mirrors the filename checks in shfmt's fileLang.
 func langFromFilename(name string) syntax.LangVariant {
 	// shell config files typically have no extension nor shebang
-	switch strings.TrimPrefix(path.Base(name), ".") {
+	switch strings.TrimPrefix(filepath.Base(name), ".") {
 	case "bash_profile", "bashrc", "bash_logout":
 		return syntax.LangBash
 	case "zshenv", "zprofile", "zshrc", "zlogin", "zlogout":
@@ -89,7 +90,7 @@ func langFromFilename(name string) syntax.LangVariant {
 	}
 
 	lang := syntax.LangAuto // fallback when none is found
-	if ext := strings.TrimPrefix(path.Ext(name), "."); ext != "sh" {
+	if ext := strings.TrimPrefix(filepath.Ext(name), "."); ext != "sh" {
 		// ".sh" doesn't mean it's POSIX Shell for sure, since a shebang in the
 		// file contents could say Bash or some other POSIX-like shell
 		lang.Set(ext)

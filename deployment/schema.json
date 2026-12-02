@@ -117,7 +117,7 @@
       }
     },
     "functionNextLine": {
-      "description": "Whether to put the opening brace of a function on the next line (shfmt's `-fn`).",
+      "description": "Whether to put the opening brace of a function on the next line (shfmt's `-fn`). Deprecated in favor of `blockNextLine`.",
       "default": false,
       "type": "boolean",
       "x-example": {
@@ -125,6 +125,18 @@
           "greet() {",
           "  echo \"hello $1\"",
           "}"
+        ]
+      }
+    },
+    "blockNextLine": {
+      "description": "Whether to put opening tokens such as `{`, `then`, and `do` on the next line for multiline blocks (shfmt's `-bl`). Incompatible with `functionNextLine`.",
+      "default": false,
+      "type": "boolean",
+      "x-example": {
+        "input": [
+          "if true; then",
+          "  echo hello",
+          "fi"
         ]
       }
     },
