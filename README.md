@@ -45,6 +45,7 @@ The options are shfmt's formatting flags:
 | `switchCaseIndent` | `-ci`      | `false` | Indent the patterns of a `case` statement.                                                                                                   |
 | `spaceRedirects`   | `-sr`      | `false` | Follow redirect operators with a space (ex. `> file`).                                                                                       |
 | `functionNextLine` | `-fn`      | `false` | Put the opening brace of a function on the next line.                                                                                        |
+| `blockNextLine`    | `-bl`      | `false` | Put opening tokens like `{`, `then` and `do` of multiline blocks on the next line. Can't be used with `functionNextLine`.                    |
 | `simplify`         | `-s`       | `false` | Simplify the code.                                                                                                                           |
 | `minify`           | `-mn`      | `false` | Minify the code, which removes comments. Like `-mn`, it implies `simplify`.                                                                  |
 | `newLineKind`      |            | `lf`    | `lf`, `crlf`, or `auto` to keep the newline kind found at the end of the file's last line. Uses the global `newLineKind` when not specified. |
