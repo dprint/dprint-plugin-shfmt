@@ -150,6 +150,47 @@ func TestFormatTextUnchanged(t *testing.T) {
 	}
 }
 
+func TestFormatNewLines(t *testing.T) {
+	tests := []struct {
+		name        string
+		newLineKind string
+		input       string
+		expected    string
+	}{
+		{"crlf input to lf", "lf", "if true;then\r\necho hi\r\nfi\r\n", "if true; then\n\techo hi\nfi\n"},
+		{"crlf", "crlf", "if true;then\necho hi\nfi\n", "if true; then\r\n\techo hi\r\nfi\r\n"},
+		{"auto keeps crlf", "auto", "if true;then\r\necho hi\r\nfi\r\n", "if true; then\r\n\techo hi\r\nfi\r\n"},
+		{"auto keeps lf", "auto", "if true;then\necho hi\nfi\n", "if true; then\n\techo hi\nfi\n"},
+		// the newlines in strings and heredocs are changed too
+		{"heredoc", "crlf", "cat <<EOF\na\nEOF\necho 'x\ny'\n", "cat <<EOF\r\na\r\nEOF\r\necho 'x\r\ny'\r\n"},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			config := defaultConfig()
+			config.NewLineKind = test.newLineKind
+			output, err := FormatText("/repo/script.sh", []byte(test.input), config)
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if string(output) != test.expected {
+				t.Fatalf("got %q, want %q", output, test.expected)
+			}
+			again, err := FormatText("/repo/script.sh", output, config)
+			if err != nil || again != nil {
+				t.Fatalf("formatting twice changed the text: %q, %v", again, err)
+			}
+		})
+	}
+
+	// a crlf file that's already formatted is unchanged
+	config := defaultConfig()
+	config.NewLineKind = "crlf"
+	output, err := FormatText("/repo/script.sh", []byte("echo hi\r\n"), config)
+	if err != nil || output != nil {
+		t.Fatalf("got %q, %v", output, err)
+	}
+}
+
 func TestFormatTextErrors(t *testing.T) {
 	_, err := FormatText("/repo/script.sh", []byte("if then\n"), defaultConfig())
 	if err == nil || err.Error() != "1:1: `if` must be followed by a statement list" {

@@ -36,17 +36,20 @@ Works with no configuration by default. To add configuration, specify a `"shfmt"
 
 The options are shfmt's formatting flags:
 
-| Option             | shfmt flag | Default | Description                                                                              |
-| ------------------ | ---------- | ------- | ---------------------------------------------------------------------------------------- |
-| `dialect`          | `-ln`      | `auto`  | `auto`, `bash`, `posix`, `mksh`, `bats` or `zsh`.                                        |
-| `useTabs`          | `-i 0`     | `true`  | Indent with tabs. Uses the global `useTabs` when not specified.                          |
-| `indentWidth`      | `-i`       | `2`     | Spaces per indent when not using tabs. Uses the global `indentWidth` when not specified. |
-| `binaryNextLine`   | `-bn`      | `false` | Binary operators like `&&` and `\|` may start a line.                                    |
-| `switchCaseIndent` | `-ci`      | `false` | Indent the patterns of a `case` statement.                                               |
-| `spaceRedirects`   | `-sr`      | `false` | Follow redirect operators with a space (ex. `> file`).                                   |
-| `functionNextLine` | `-fn`      | `false` | Put the opening brace of a function on the next line.                                    |
-| `simplify`         | `-s`       | `false` | Simplify the code.                                                                       |
-| `minify`           | `-mn`      | `false` | Minify the code, which removes comments. Like `-mn`, it implies `simplify`.              |
+| Option             | shfmt flag | Default | Description                                                                                                                                  |
+| ------------------ | ---------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dialect`          | `-ln`      | `auto`  | `auto`, `bash`, `posix`, `mksh`, `bats` or `zsh`.                                                                                            |
+| `useTabs`          | `-i 0`     | `true`  | Indent with tabs. Uses the global `useTabs` when not specified.                                                                              |
+| `indentWidth`      | `-i`       | `2`     | Spaces per indent when not using tabs. Uses the global `indentWidth` when not specified.                                                     |
+| `binaryNextLine`   | `-bn`      | `false` | Binary operators like `&&` and `\|` may start a line.                                                                                        |
+| `switchCaseIndent` | `-ci`      | `false` | Indent the patterns of a `case` statement.                                                                                                   |
+| `spaceRedirects`   | `-sr`      | `false` | Follow redirect operators with a space (ex. `> file`).                                                                                       |
+| `functionNextLine` | `-fn`      | `false` | Put the opening brace of a function on the next line.                                                                                        |
+| `simplify`         | `-s`       | `false` | Simplify the code.                                                                                                                           |
+| `minify`           | `-mn`      | `false` | Minify the code, which removes comments. Like `-mn`, it implies `simplify`.                                                                  |
+| `newLineKind`      |            | `lf`    | `lf`, `crlf`, or `auto` to keep the newline kind found at the end of the file's last line. Uses the global `newLineKind` when not specified. |
+
+shfmt itself always outputs line feeds and drops carriage returns when it reads a file, so `newLineKind` is applied to its output.
 
 `-kp` (keep padding) isn't supported. shfmt deprecated it, and its output with it isn't stable, which dprint reports as an error. shfmt reads its options from EditorConfig files when it's given no flags, but the plugin can't read files, so set them in your dprint config instead.
 
