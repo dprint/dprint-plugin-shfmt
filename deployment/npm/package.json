@@ -20,7 +20,7 @@
     "type": "git",
     "url": "git+https://github.com/dprint/dprint-plugin-shfmt.git"
   },
-  "license": "MIT",
+  "license": "MIT AND BSD-3-Clause",
   "author": "David Sherret",
   "main": "./index.js",
   "types": "./index.d.ts",
