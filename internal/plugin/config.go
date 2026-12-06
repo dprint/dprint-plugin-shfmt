@@ -86,28 +86,18 @@ func resolveConfig(pluginConfig, overrideConfig, globalConfig []byte) (Configura
 		switch entry.key {
 		case "dialect":
 			var dialect string
-			dialect, ok = parseEnum(entry.value, entry.valueType, dialects)
-			if ok {
-				config.Dialect = dialect
-			} else {
-				diagnostics = append(diagnostics, configDiagnostic{
-					PropertyName: entry.key,
-					Message:      fmt.Sprintf("Found invalid value '%s'. Expected one of: %s", entry.value, strings.Join(dialects, ", ")),
-				})
+			if dialect, ok = parseEnum(entry.value, entry.valueType, dialects); !ok {
+				diagnostics = append(diagnostics, invalidEnumDiagnostic(entry, dialects))
 				continue
 			}
+			config.Dialect = dialect
 		case "newLineKind":
 			var kind string
-			kind, ok = parseEnum(entry.value, entry.valueType, newLineKinds)
-			if ok {
-				config.NewLineKind = kind
-			} else {
-				diagnostics = append(diagnostics, configDiagnostic{
-					PropertyName: entry.key,
-					Message:      fmt.Sprintf("Found invalid value '%s'. Expected one of: %s", entry.value, strings.Join(newLineKinds, ", ")),
-				})
+			if kind, ok = parseEnum(entry.value, entry.valueType, newLineKinds); !ok {
+				diagnostics = append(diagnostics, invalidEnumDiagnostic(entry, newLineKinds))
 				continue
 			}
+			config.NewLineKind = kind
 		case "indentWidth":
 			config.IndentWidth, ok = parseUint(entry.value, entry.valueType)
 		case "useTabs":
@@ -210,6 +200,13 @@ func parseEnum(value []byte, valueType jsonparser.ValueType, options []string) (
 		}
 	}
 	return "", false
+}
+
+func invalidEnumDiagnostic(entry configEntry, options []string) configDiagnostic {
+	return configDiagnostic{
+		PropertyName: entry.key,
+		Message:      fmt.Sprintf("Found invalid value '%s'. Expected one of: %s", entry.value, strings.Join(options, ", ")),
+	}
 }
 
 func marshalConfig(config Configuration) []byte {
