@@ -60,8 +60,8 @@ func FormatText(filePath string, src []byte, config Configuration) ([]byte, erro
 	// shfmt's lexer drops carriage returns and its printer always writes line
 	// feeds, so the newlines are converted afterwards
 	output := buf.Bytes()
-	if newLine := resolveNewLine(config.NewLineKind, src); newLine != "\n" {
-		output = bytes.ReplaceAll(output, []byte("\n"), []byte(newLine))
+	if usesCRLF(config.NewLineKind, src) {
+		output = bytes.ReplaceAll(output, []byte("\n"), []byte("\r\n"))
 	}
 	if bytes.Equal(output, src) {
 		return nil, nil
@@ -104,16 +104,15 @@ func langFromFilename(name string) syntax.LangVariant {
 	return lang
 }
 
-// resolveNewLine gets the newline to output for the `newLineKind`, the same
-// way dprint-core does, which for `auto` is the last newline in the file.
-func resolveNewLine(newLineKind string, src []byte) string {
+// usesCRLF reports whether the `newLineKind` resolves to "\r\n" the same way
+// dprint-core resolves it, which for `auto` is the last newline in the file.
+func usesCRLF(newLineKind string, src []byte) bool {
 	switch newLineKind {
 	case "crlf":
-		return "\r\n"
+		return true
 	case "auto":
-		if index := bytes.LastIndexByte(src, '\n'); index > 0 && src[index-1] == '\r' {
-			return "\r\n"
-		}
+		index := bytes.LastIndexByte(src, '\n')
+		return index > 0 && src[index-1] == '\r'
 	}
-	return "\n"
+	return false
 }
