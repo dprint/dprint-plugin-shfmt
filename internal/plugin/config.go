@@ -24,6 +24,9 @@ type Configuration struct {
 	BlockNextLine    bool
 	Simplify         bool
 	Minify           bool
+	// NewLineKind is the kind of newline to output: `lf` (shfmt's), `crlf` or
+	// `auto` (the last newline in the file).
+	NewLineKind string
 }
 
 type configDiagnostic struct {
@@ -33,6 +36,9 @@ type configDiagnostic struct {
 
 // dialects are the values of shfmt's -ln flag
 var dialects = []string{"auto", "bash", "posix", "mksh", "bats", "zsh"}
+
+// newLineKinds are the values of dprint's `newLineKind`
+var newLineKinds = []string{"auto", "lf", "crlf"}
 
 // the indent width when neither the plugin nor the global configuration has one
 const defaultIndentWidth = 2
@@ -52,6 +58,7 @@ func resolveConfig(pluginConfig, overrideConfig, globalConfig []byte) (Configura
 		Dialect:     "auto",
 		IndentWidth: defaultIndentWidth,
 		UseTabs:     true,
+		NewLineKind: "lf",
 	}
 
 	// the global configuration has already been validated by the cli
@@ -63,6 +70,11 @@ func resolveConfig(pluginConfig, overrideConfig, globalConfig []byte) (Configura
 	if value, valueType, _, err := jsonparser.Get(globalConfig, "useTabs"); err == nil {
 		if useTabs, ok := parseBool(value, valueType); ok {
 			config.UseTabs = useTabs
+		}
+	}
+	if value, valueType, _, err := jsonparser.Get(globalConfig, "newLineKind"); err == nil {
+		if kind, ok := parseEnum(value, valueType, newLineKinds); ok {
+			config.NewLineKind = kind
 		}
 	}
 
@@ -81,6 +93,18 @@ func resolveConfig(pluginConfig, overrideConfig, globalConfig []byte) (Configura
 				diagnostics = append(diagnostics, configDiagnostic{
 					PropertyName: entry.key,
 					Message:      fmt.Sprintf("Found invalid value '%s'. Expected one of: %s", entry.value, strings.Join(dialects, ", ")),
+				})
+				continue
+			}
+		case "newLineKind":
+			var kind string
+			kind, ok = parseEnum(entry.value, entry.valueType, newLineKinds)
+			if ok {
+				config.NewLineKind = kind
+			} else {
+				diagnostics = append(diagnostics, configDiagnostic{
+					PropertyName: entry.key,
+					Message:      fmt.Sprintf("Found invalid value '%s'. Expected one of: %s", entry.value, strings.Join(newLineKinds, ", ")),
 				})
 				continue
 			}
@@ -202,6 +226,8 @@ func marshalConfig(config Configuration) []byte {
 	data = appendBoolProperty(data, "blockNextLine", config.BlockNextLine)
 	data = appendBoolProperty(data, "simplify", config.Simplify)
 	data = appendBoolProperty(data, "minify", config.Minify)
+	data = append(data, `,"newLineKind":`...)
+	data = appendJSONString(data, config.NewLineKind)
 	return append(data, '}')
 }
 

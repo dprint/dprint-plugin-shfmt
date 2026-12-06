@@ -57,10 +57,16 @@ func FormatText(filePath string, src []byte, config Configuration) ([]byte, erro
 	if err := printer.Print(&buf, file); err != nil {
 		return nil, err
 	}
-	if bytes.Equal(buf.Bytes(), src) {
+	// shfmt's lexer drops carriage returns and its printer always writes line
+	// feeds, so the newlines are converted afterwards
+	output := buf.Bytes()
+	if newLine := resolveNewLine(config.NewLineKind, src); newLine != "\n" {
+		output = bytes.ReplaceAll(output, []byte("\n"), []byte(newLine))
+	}
+	if bytes.Equal(output, src) {
 		return nil, nil
 	}
-	return buf.Bytes(), nil
+	return output, nil
 }
 
 // resolveLanguage picks the dialect like `shfmt --filename <path>` does: the
@@ -96,4 +102,18 @@ func langFromFilename(name string) syntax.LangVariant {
 		lang.Set(ext)
 	}
 	return lang
+}
+
+// resolveNewLine gets the newline to output for the `newLineKind`, the same
+// way dprint-core does, which for `auto` is the last newline in the file.
+func resolveNewLine(newLineKind string, src []byte) string {
+	switch newLineKind {
+	case "crlf":
+		return "\r\n"
+	case "auto":
+		if index := bytes.LastIndexByte(src, '\n'); index > 0 && src[index-1] == '\r' {
+			return "\r\n"
+		}
+	}
+	return "\n"
 }

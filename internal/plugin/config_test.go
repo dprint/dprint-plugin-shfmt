@@ -12,7 +12,7 @@ func TestResolveConfigDefaults(t *testing.T) {
 	if len(diagnostics) != 0 {
 		t.Fatalf("unexpected diagnostics: %#v", diagnostics)
 	}
-	want := Configuration{Dialect: "auto", IndentWidth: 2, UseTabs: true}
+	want := Configuration{Dialect: "auto", IndentWidth: 2, UseTabs: true, NewLineKind: "lf"}
 	if config != want {
 		t.Fatalf("got %#v, want %#v", config, want)
 	}
@@ -25,6 +25,11 @@ func TestResolveConfigGlobal(t *testing.T) {
 	}
 	if config.IndentWidth != 4 || config.UseTabs {
 		t.Fatalf("global config not used: %#v", config)
+	}
+
+	config, _ = resolveConfig(nil, nil, []byte(`{"newLineKind":"auto"}`))
+	if config.NewLineKind != "auto" {
+		t.Fatalf("global newLineKind not used: %#v", config)
 	}
 
 	// the plugin's own config wins over the global config
@@ -45,7 +50,8 @@ func TestResolveConfigAllOptions(t *testing.T) {
 		"functionNextLine": true,
 		"blockNextLine": true,
 		"simplify": true,
-		"minify": true
+		"minify": true,
+		"newLineKind": "crlf"
 	}`), nil, nil)
 	if len(diagnostics) != 0 {
 		t.Fatalf("unexpected diagnostics: %#v", diagnostics)
@@ -60,6 +66,7 @@ func TestResolveConfigAllOptions(t *testing.T) {
 		BlockNextLine:    true,
 		Simplify:         true,
 		Minify:           true,
+		NewLineKind:      "crlf",
 	}
 	if config != want {
 		t.Fatalf("got %#v, want %#v", config, want)
@@ -87,11 +94,12 @@ func TestResolveConfigOverride(t *testing.T) {
 }
 
 func TestResolveConfigDiagnostics(t *testing.T) {
-	_, diagnostics := resolveConfig([]byte(`{"dialect":"fish","indentWidth":-1,"minify":"yes","unknownProp":1,"useTabs":null}`), nil, nil)
+	_, diagnostics := resolveConfig([]byte(`{"dialect":"fish","indentWidth":-1,"minify":"yes","newLineKind":"cr","unknownProp":1,"useTabs":null}`), nil, nil)
 	want := []configDiagnostic{
 		{PropertyName: "dialect", Message: "Found invalid value 'fish'. Expected one of: auto, bash, posix, mksh, bats, zsh"},
 		{PropertyName: "indentWidth", Message: "Found invalid value '-1'."},
 		{PropertyName: "minify", Message: "Found invalid value 'yes'."},
+		{PropertyName: "newLineKind", Message: "Found invalid value 'cr'. Expected one of: auto, lf, crlf"},
 		{PropertyName: "unknownProp", Message: "Unknown property in configuration"},
 	}
 	if !reflect.DeepEqual(diagnostics, want) {
