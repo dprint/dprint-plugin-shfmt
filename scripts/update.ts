@@ -1,10 +1,10 @@
 /**
- * This script checks for any shfmt (mvdan.cc/sh) updates and then
- * automatically publishes a new version of the plugin if so.
+ * Checks for a shfmt (mvdan.cc/sh) update. When there is one, it bumps the
+ * dependency and runs the checks, but doesn't commit anything. It's run
+ * locally by the daily maintenance automation, which does any fixing, the
+ * review, the PR and the release itself.
  */
 import { $, semver } from "automation";
-import { aiFixShfmtUpdate } from "./ai_fix.ts";
-import { publishRelease } from "./publish_release.ts";
 
 const modulePath = "mvdan.cc/sh/v3";
 const rootDirPath = $.path(import.meta.dirname!).parentOrThrow();
@@ -26,49 +26,21 @@ $.logStep("Updating go.mod...");
 await $`go get ${modulePath}@v${latestVersion}`.cwd(rootDirPath);
 await $`go mod tidy`.cwd(rootDirPath);
 
-// Verify the update. A clean patch bump publishes exactly as before. A minor
-// bump always gets an AI review (shfmt may have added flags without breaking
-// the build), and a patch bump that fails the checks gets an AI fix attempt.
+// fixing a failure, reviewing a minor bump for new options, and the commit,
+// PR and release are done by the maintenance automation that runs this script.
 $.logStep("Running checks (vet + test + wasm build)...");
 const checks = await runChecks();
-
-if (!isPatchBump || !checks.passed) {
-  if (checks.passed) {
-    $.logStep("Minor shfmt update — running AI review for new/changed options...");
-  } else {
-    $.logStep(`${isPatchBump ? "Patch" : "Minor"} update failed the checks — running AI fix...`);
-  }
-  await aiFixShfmtUpdate({
-    isPatchBump,
-    fromVersion: currentVersion,
-    toVersion: latestVersion,
-    checksPassed: checks.passed,
-    // hand the failing output to the AI so it can go straight to fixing
-    // instead of re-running the checks just to rediscover the errors.
-    checkOutput: checks.output,
-  });
-
-  // the AI must leave the project in a passing state, otherwise fail the
-  // workflow (nothing gets published and the maintainer is notified).
-  $.logStep("Re-running checks after AI changes...");
-  await assertChecks();
+const summary = `Updated shfmt ${currentVersion} -> ${latestVersion} (${isPatchBump ? "patch" : "minor"}).`;
+if (!checks.passed) {
+  $.log(checks.output);
+  $.logError(`${summary} Checks failed.`);
+  Deno.exit(1);
 }
+$.log(`${summary} Checks passed.`);
 
-if (Deno.args.includes("--skip-publish")) {
-  Deno.exit(0);
-}
-
-$.logStep("Committing shfmt version bump commit...");
-await $`git add .`;
-const message = `${isPatchBump ? "fix" : "feat"}: update to shfmt ${latestVersion}`;
-await $`git commit -m ${message}`;
-
-await publishRelease(isPatchBump ? "patch" : "minor");
-
-// the checks that must pass before publishing. The wasm build is included
-// because that is what actually ships, and TinyGo can fail on code that the
-// Go compiler accepts. `inheritPiped` + `captureCombined` streams the output to
-// the CI log live while also capturing it so a failure can be handed to the AI.
+// the wasm build is included because TinyGo can fail on code that the Go
+// compiler accepts. `inheritPiped` + `captureCombined` streams the output live
+// while also capturing it, so a failure can be printed again with the summary.
 async function runChecks(): Promise<{ passed: boolean; output: string }> {
   const results = [];
   for (const command of checkCommands()) {
@@ -87,14 +59,6 @@ function capture(command: ReturnType<typeof $>) {
     .stderr("inheritPiped")
     .captureCombined()
     .noThrow();
-}
-
-// same checks as `runChecks`, but throws on the first failure so the workflow
-// aborts before anything is committed, tagged, or published.
-async function assertChecks(): Promise<void> {
-  for (const command of checkCommands()) {
-    await command();
-  }
 }
 
 // a function (not a top-level const) so it is hoisted -- `runChecks` is called
