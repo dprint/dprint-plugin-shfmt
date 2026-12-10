@@ -4,7 +4,7 @@ Formats .sh, .bash, .mksh, .bats, and .zsh files, along with shell dotfiles such
 
 See also the [Shuck plugin](/plugins/shuck), which formats shell scripts with shuck-formatter, a separate implementation in Rust.
 
-## Install and Setup
+## Install and setup
 
 In your project's directory with a dprint.json file, run:
 
