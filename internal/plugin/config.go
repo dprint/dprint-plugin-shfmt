@@ -131,6 +131,15 @@ func resolveConfig(pluginConfig, overrideConfig, globalConfig []byte) (Configura
 		}
 	}
 
+	// shfmt's printer fails to print any file with both, so it's a config error
+	// instead, like the shfmt CLI exits when it's given both `-fn` and `-bl`
+	if config.FunctionNextLine && config.BlockNextLine {
+		diagnostics = append(diagnostics, configDiagnostic{
+			PropertyName: "functionNextLine",
+			Message:      "Cannot be used along with blockNextLine, which replaces it.",
+		})
+	}
+
 	return config, diagnostics
 }
 

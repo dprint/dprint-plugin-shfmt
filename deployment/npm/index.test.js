@@ -45,3 +45,10 @@ assert.throws(
   () => formatter.formatText({ filePath: "file.sh", fileText: "if then\n" }),
   /`if` must be followed by a statement list/,
 );
+
+// shfmt can't use both, so it's a config error rather than an error for every file
+formatter.setConfig({}, { functionNextLine: true, blockNextLine: true });
+assert.deepStrictEqual(formatter.getConfigDiagnostics(), [{
+  propertyName: "functionNextLine",
+  message: "Cannot be used along with blockNextLine, which replaces it.",
+}]);
