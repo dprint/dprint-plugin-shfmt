@@ -47,7 +47,7 @@ func TestResolveConfigAllOptions(t *testing.T) {
 		"binaryNextLine": true,
 		"switchCaseIndent": true,
 		"spaceRedirects": true,
-		"functionNextLine": true,
+		"functionNextLine": false,
 		"blockNextLine": true,
 		"simplify": true,
 		"minify": true,
@@ -62,7 +62,6 @@ func TestResolveConfigAllOptions(t *testing.T) {
 		BinaryNextLine:   true,
 		SwitchCaseIndent: true,
 		SpaceRedirects:   true,
-		FunctionNextLine: true,
 		BlockNextLine:    true,
 		Simplify:         true,
 		Minify:           true,
@@ -70,6 +69,36 @@ func TestResolveConfigAllOptions(t *testing.T) {
 	}
 	if config != want {
 		t.Fatalf("got %#v, want %#v", config, want)
+	}
+}
+
+func TestResolveConfigNextLineOptions(t *testing.T) {
+	config, diagnostics := resolveConfig([]byte(`{"functionNextLine":true}`), nil, nil)
+	if len(diagnostics) != 0 || !config.FunctionNextLine || config.BlockNextLine {
+		t.Fatalf("got %#v, %#v", config, diagnostics)
+	}
+	config, diagnostics = resolveConfig([]byte(`{"functionNextLine":false,"blockNextLine":true}`), nil, nil)
+	if len(diagnostics) != 0 || config.FunctionNextLine || !config.BlockNextLine {
+		t.Fatalf("got %#v, %#v", config, diagnostics)
+	}
+
+	// shfmt can't use both, so it's a config error rather than an error for every
+	// file, and functionNextLine falls back to its default
+	config, diagnostics = resolveConfig([]byte(`{"functionNextLine":true,"blockNextLine":true}`), nil, nil)
+	want := []configDiagnostic{
+		{PropertyName: "functionNextLine", Message: "Cannot be used along with blockNextLine. It's deprecated in favor of blockNextLine."},
+	}
+	if !reflect.DeepEqual(diagnostics, want) {
+		t.Fatalf("got %#v, want %#v", diagnostics, want)
+	}
+	if config.FunctionNextLine || !config.BlockNextLine {
+		t.Fatalf("got %#v", config)
+	}
+
+	// the same when the override config sets the other one
+	config, _ = resolveConfig([]byte(`{"blockNextLine":true}`), []byte(`{"functionNextLine":true}`), nil)
+	if config.FunctionNextLine || !config.BlockNextLine {
+		t.Fatalf("got %#v", config)
 	}
 }
 

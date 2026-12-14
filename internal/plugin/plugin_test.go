@@ -165,6 +165,24 @@ func TestFormatWithOverrideConfig(t *testing.T) {
 	if formatted := string(p.takeFromSharedBytes()); formatted != "if true; then\n  echo hi\nfi\n" {
 		t.Fatalf("override was kept: %q", formatted)
 	}
+
+	// an override that sets functionNextLine along with the config's
+	// blockNextLine doesn't make the format fail
+	write(&p, `{"plugin":{"blockNextLine":true},"global":{}}`)
+	p.RegisterConfig(2)
+	write(&p, `{"functionNextLine":true}`)
+	p.SetOverrideConfig()
+	write(&p, "/repo/script.sh")
+	p.SetFilePath()
+	write(&p, "f() {\necho hi\n}\n")
+	if result := p.Format(2); result != formatChanged {
+		p.ErrorText()
+		t.Fatalf("Format() = %d, want %d: %s", result, formatChanged, p.takeFromSharedBytes())
+	}
+	p.FormattedText()
+	if formatted := string(p.takeFromSharedBytes()); formatted != "f()\n{\n\techo hi\n}\n" {
+		t.Fatalf("unexpected formatted text: %q", formatted)
+	}
 }
 
 func TestFormatRange(t *testing.T) {

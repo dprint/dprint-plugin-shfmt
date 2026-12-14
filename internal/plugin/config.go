@@ -131,6 +131,18 @@ func resolveConfig(pluginConfig, overrideConfig, globalConfig []byte) (Configura
 		}
 	}
 
+	// shfmt's printer fails to print any file with both, so it's a config error
+	// instead, like the shfmt CLI exits when it's given both `-fn` and `-bl`.
+	// Like with an invalid value, functionNextLine falls back to its default, so
+	// formatting with an override config or @dprint/formatter still works.
+	if config.FunctionNextLine && config.BlockNextLine {
+		diagnostics = append(diagnostics, configDiagnostic{
+			PropertyName: "functionNextLine",
+			Message:      "Cannot be used along with blockNextLine. It's deprecated in favor of blockNextLine.",
+		})
+		config.FunctionNextLine = false
+	}
+
 	return config, diagnostics
 }
 
