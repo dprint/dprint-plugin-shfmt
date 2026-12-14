@@ -46,9 +46,14 @@ assert.throws(
   /`if` must be followed by a statement list/,
 );
 
-// shfmt can't use both, so it's a config error rather than an error for every file
+// shfmt can't use both, so it's a config error rather than an error for every
+// file, and functionNextLine falls back to its default
 formatter.setConfig({}, { functionNextLine: true, blockNextLine: true });
 assert.deepStrictEqual(formatter.getConfigDiagnostics(), [{
   propertyName: "functionNextLine",
-  message: "Cannot be used along with blockNextLine, which replaces it.",
+  message: "Cannot be used along with blockNextLine. It's deprecated in favor of blockNextLine.",
 }]);
+assert.strictEqual(
+  formatter.formatText({ filePath: "file.sh", fileText: "f() {\necho hi\n}\n" }),
+  "f()\n{\n\techo hi\n}\n",
+);

@@ -82,13 +82,23 @@ func TestResolveConfigNextLineOptions(t *testing.T) {
 		t.Fatalf("got %#v, %#v", config, diagnostics)
 	}
 
-	// shfmt can't use both, so it's a config error rather than an error for every file
-	_, diagnostics = resolveConfig([]byte(`{"functionNextLine":true,"blockNextLine":true}`), nil, nil)
+	// shfmt can't use both, so it's a config error rather than an error for every
+	// file, and functionNextLine falls back to its default
+	config, diagnostics = resolveConfig([]byte(`{"functionNextLine":true,"blockNextLine":true}`), nil, nil)
 	want := []configDiagnostic{
-		{PropertyName: "functionNextLine", Message: "Cannot be used along with blockNextLine, which replaces it."},
+		{PropertyName: "functionNextLine", Message: "Cannot be used along with blockNextLine. It's deprecated in favor of blockNextLine."},
 	}
 	if !reflect.DeepEqual(diagnostics, want) {
 		t.Fatalf("got %#v, want %#v", diagnostics, want)
+	}
+	if config.FunctionNextLine || !config.BlockNextLine {
+		t.Fatalf("got %#v", config)
+	}
+
+	// the same when the override config sets the other one
+	config, _ = resolveConfig([]byte(`{"blockNextLine":true}`), []byte(`{"functionNextLine":true}`), nil)
+	if config.FunctionNextLine || !config.BlockNextLine {
+		t.Fatalf("got %#v", config)
 	}
 }
 
